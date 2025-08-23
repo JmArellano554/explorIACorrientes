@@ -1,0 +1,6 @@
+# Configuración de APIs para ExplorIA Corrientes
+VITE_GEMINI_API_KEY=AIzaSyC4LGZUZ0DifmQklp7mrT4liYbGTaPhMLs
+
+# Opcional: usar una u otra API
+# OpenAI GPT-4 o Google Gemini Pro
+VITE_AI_PROVIDER=gemini

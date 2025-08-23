@@ -1,40 +1,40 @@
-import React, { useState, useEffect } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { useState, useEffect } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const images = [
   {
-    url: 'https://images.pexels.com/photos/2166553/pexels-photo-2166553.jpeg',
-    title: 'Esteros del Iberá',
-    description: 'Reserva natural con biodiversidad única'
+    url: "https://upload.wikimedia.org/wikipedia/commons/6/6a/Flying_Over_Esteros_del_Iber%C3%A1_The_kingdom_of_water%2C_North-eastern_Argentina.jpg",
+    title: "Esteros del Iberá",
+    description: "Reserva natural con biodiversidad única",
   },
   {
-    url: 'https://images.pexels.com/photos/1820770/pexels-photo-1820770.jpeg',
-    title: 'Río Paraná',
-    description: 'Navegación y deportes acuáticos'
+    url: "https://live.staticflickr.com/5498/11457950824_e19ad54b53_h.jpg",
+    title: "Río Paraná",
+    description: "Navegación y deportes acuáticos",
   },
   {
-    url: 'https://images.pexels.com/photos/1583339/pexels-photo-1583339.jpeg',
-    title: 'Centro Histórico',
-    description: 'Arquitectura colonial y cultura local'
+    url: "https://corrientes.tur.ar/wp-content/uploads/2021/06/DJI_0024-scaled.jpg",
+    title: "Centro Histórico",
+    description: "Arquitectura colonial y cultura local",
   },
   {
-    url: 'https://images.pexels.com/photos/2108845/pexels-photo-2108845.jpeg',
-    title: 'Paso de la Patria',
-    description: 'Capital nacional del surubí'
-  }
+    url: "https://upload.wikimedia.org/wikipedia/commons/7/7e/Playa_Punta_Mitre_en_Paso_de_la_Patria.jpg",
+    title: "Paso de la Patria",
+    description: "Capital nacional del surubí",
+  },
 ];
 
 export const ImageCarousel: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
 
   const nextSlide = () => {
-    setCurrentIndex((prevIndex) => 
+    setCurrentIndex((prevIndex) =>
       prevIndex === images.length - 1 ? 0 : prevIndex + 1
     );
   };
 
   const prevSlide = () => {
-    setCurrentIndex((prevIndex) => 
+    setCurrentIndex((prevIndex) =>
       prevIndex === 0 ? images.length - 1 : prevIndex - 1
     );
   };
@@ -51,7 +51,7 @@ export const ImageCarousel: React.FC = () => {
           <div
             key={index}
             className={`absolute top-0 left-0 w-full h-full transition-opacity duration-500 ${
-              index === currentIndex ? 'opacity-100' : 'opacity-0'
+              index === currentIndex ? "opacity-100" : "opacity-0"
             }`}
           >
             <img
@@ -88,7 +88,7 @@ export const ImageCarousel: React.FC = () => {
             key={index}
             onClick={() => setCurrentIndex(index)}
             className={`w-3 h-3 rounded-full transition-all duration-200 ${
-              index === currentIndex ? 'bg-white' : 'bg-white bg-opacity-50'
+              index === currentIndex ? "bg-white" : "bg-white bg-opacity-50"
             }`}
           />
         ))}
