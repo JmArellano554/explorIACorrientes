@@ -1,7 +1,8 @@
+// pdfService.ts
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 
-interface ItineraryData {
+export interface ItineraryData {
   itinerary: Array<{
     day: number;
     location: string;
@@ -41,7 +42,6 @@ class PDFService {
     `;
 
     container.innerHTML = `
-      <!-- Header -->
       <div style="text-align: center; margin-bottom: 40px; background: rgba(255,255,255,0.1); padding: 30px; border-radius: 20px;">
         <h1 style="font-size: 48px; margin: 0; font-weight: bold; text-shadow: 2px 2px 4px rgba(0,0,0,0.3);">
           🐊 ExplorIA Corrientes
@@ -55,8 +55,6 @@ class PDFService {
           )}
         </p>
       </div>
-
-      <!-- Trip Summary -->
       <div style="background: rgba(255,255,255,0.15); padding: 25px; border-radius: 15px; margin-bottom: 30px;">
         <h3 style="font-size: 22px; margin-bottom: 15px; color: #fbbf24;">📋 Resumen del Viaje</h3>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
@@ -74,8 +72,6 @@ class PDFService {
           </div>
         </div>
       </div>
-
-      <!-- Daily Itinerary -->
       <div style="margin-bottom: 30px;">
         <h3 style="font-size: 22px; margin-bottom: 20px; color: #fbbf24;">🗓️ Itinerario Diario</h3>
         ${data.itinerary
@@ -88,7 +84,6 @@ class PDFService {
             <p style="font-style: italic; margin-bottom: 15px; color: #fbbf24;">${
               day.highlights
             }</p>
-            
             <div style="margin-bottom: 15px;">
               <strong>🎯 Actividades:</strong>
               <ul style="margin: 5px 0; padding-left: 20px;">
@@ -99,7 +94,6 @@ class PDFService {
                   .join("")}
               </ul>
             </div>
-            
             <div style="margin-bottom: 15px;">
               <strong>🍽️ Restaurantes:</strong>
               <ul style="margin: 5px 0; padding-left: 20px;">
@@ -111,7 +105,6 @@ class PDFService {
                   .join("")}
               </ul>
             </div>
-            
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 15px;">
               <div>
                 <strong>⏰ Horarios:</strong>
@@ -133,8 +126,6 @@ class PDFService {
           )
           .join("")}
       </div>
-
-      <!-- Culinary Recommendations -->
       <div style="background: rgba(255,255,255,0.1); padding: 25px; border-radius: 15px; margin-bottom: 30px;">
         <h3 style="font-size: 22px; margin-bottom: 15px; color: #fbbf24;">🍽️ Gastronomía Recomendada</h3>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
@@ -149,8 +140,6 @@ class PDFService {
             .join("")}
         </div>
       </div>
-
-      <!-- Local Events -->
       ${
         data.localEvents.length > 0
           ? `
@@ -165,8 +154,6 @@ class PDFService {
       `
           : ""
       }
-
-      <!-- Budget Breakdown -->
       <div style="background: rgba(255,255,255,0.1); padding: 25px; border-radius: 15px; margin-bottom: 30px;">
         <h3 style="font-size: 22px; margin-bottom: 15px; color: #fbbf24;">💰 Desglose de Presupuesto</h3>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
@@ -191,8 +178,6 @@ class PDFService {
           </p>
         </div>
       </div>
-
-      <!-- Special Tips -->
       <div style="background: rgba(255,255,255,0.1); padding: 25px; border-radius: 15px; margin-bottom: 30px;">
         <h3 style="font-size: 22px; margin-bottom: 15px; color: #fbbf24;">💡 Consejos Especiales</h3>
         <ul style="margin: 0; padding-left: 20px;">
@@ -201,8 +186,6 @@ class PDFService {
             .join("")}
         </ul>
       </div>
-
-      <!-- Footer -->
       <div style="text-align: center; margin-top: 40px; padding-top: 30px; border-top: 2px solid rgba(255,255,255,0.3);">
         <p style="font-size: 16px; opacity: 0.8; margin: 0;">
           🐊 Generado por ExplorIA Corrientes - Planificador Inteligente de Turismo
@@ -215,22 +198,16 @@ class PDFService {
         </p>
       </div>
     `;
-
     return container;
   }
 
   async generatePDF(data: ItineraryData): Promise<void> {
     try {
-      // Create the PDF content
       const pdfContent = this.createPDFContent(data);
-
-      // Temporarily add to DOM for rendering
       pdfContent.style.position = "absolute";
       pdfContent.style.left = "-9999px";
       pdfContent.style.top = "0";
       document.body.appendChild(pdfContent);
-
-      // Convert to canvas
       const canvas = await html2canvas(pdfContent, {
         width: 800,
         height: pdfContent.scrollHeight,
@@ -239,19 +216,13 @@ class PDFService {
         allowTaint: true,
         backgroundColor: null,
       });
-
-      // Remove from DOM
       document.body.removeChild(pdfContent);
-
-      // Create PDF
       const pdf = new jsPDF("p", "mm", "a4");
-      const imgWidth = 210; // A4 width in mm
-      const pageHeight = 297; // A4 height in mm
+      const imgWidth = 210;
+      const pageHeight = 297;
       const imgHeight = (canvas.height * imgWidth) / canvas.width;
       let heightLeft = imgHeight;
       let position = 0;
-
-      // Add first page
       pdf.addImage(
         canvas.toDataURL("image/png"),
         "PNG",
@@ -261,8 +232,6 @@ class PDFService {
         imgHeight
       );
       heightLeft -= pageHeight;
-
-      // Add additional pages if needed
       while (heightLeft >= 0) {
         position = heightLeft - imgHeight;
         pdf.addPage();
@@ -276,8 +245,6 @@ class PDFService {
         );
         heightLeft -= pageHeight;
       }
-
-      // Download the PDF
       const fileName = `ExplorIA Corrientes_Itinerario_${
         data.userPreferences.days
       }dias_${new Date().toISOString().split("T")[0]}.pdf`;

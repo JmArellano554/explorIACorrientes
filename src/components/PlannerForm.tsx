@@ -3,19 +3,7 @@ import Swal from "sweetalert2";
 import { Calendar, DollarSign, Sparkles } from "lucide-react";
 import { motion } from "framer-motion";
 import { ScrollAnimation } from "./ScrollAnimations";
-
-// A mock service to simulate PDF generation. Replace with your actual implementation.
-const pdfService = {
-  generatePDF: async (formData: FormData): Promise<void> => {
-    console.log("Generating PDF with form data:", formData);
-    await new Promise((resolve) => setTimeout(resolve, 2000)); // Simulate API call
-
-    // Use this to test the error case
-    // if (Math.random() > 0.5) {
-    //   throw new Error("Failed to generate PDF");
-    // }
-  },
-};
+import { pdfService, ItineraryData } from "../services/pdfService";
 
 interface FormData {
   days: string;
@@ -28,7 +16,6 @@ interface FormData {
   additionalInfo?: string;
 }
 
-// Props are simplified as the component is now more self-contained.
 interface PlannerFormProps {
   isLoading: boolean;
   setIsLoading: (loading: boolean) => void;
@@ -41,7 +28,6 @@ const preferences = [
   { id: "gastronomia", label: "Gastronomía", icon: "🍽️" },
 ];
 
-// FIX: Corrected the initial form state object.
 const initialFormData: FormData = {
   days: "",
   budget: "",
@@ -53,14 +39,11 @@ const initialFormData: FormData = {
   additionalInfo: "",
 };
 
-// FIX: Corrected the component function signature.
 export const PlannerForm: React.FC<PlannerFormProps> = ({
   isLoading,
   setIsLoading,
 }) => {
   const [formData, setFormData] = useState<FormData>(initialFormData);
-
-  // FIX: Removed unused state variables like `aiResponse` and `showResults`.
 
   const handlePreferenceToggle = (prefId: string) => {
     setFormData((prev) => ({
@@ -81,47 +64,109 @@ export const PlannerForm: React.FC<PlannerFormProps> = ({
     (formData.travelType !== "familia" ||
       (formData.peopleCount && formData.peopleCount >= 2));
 
-  // This is now the primary submission handler.
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isFormValid) return;
 
     setIsLoading(true);
 
-    // Call the PDF service directly
-    pdfService
-      .generatePDF(formData)
-      .then(() => {
-        // On success, reset the form and show a success alert.
-        setFormData(initialFormData);
-        Swal.fire({
-          icon: "success",
-          title: "¡PDF Generado!",
-          text: "Tu itinerario se ha descargado correctamente. 🎉",
-          confirmButtonColor: "#3B82F6", // Blue color for consistency
-        });
-      })
-      .catch((error) => {
-        console.error("Error generating PDF:", error);
-        Swal.fire({
-          icon: "error",
-          title: "Oops...",
-          text: "Hubo un problema al generar tu PDF. Por favor, inténtalo de nuevo.",
-          confirmButtonColor: "#EF4444", // Red color for error
-        });
-      })
-      .finally(() => {
-        // Always stop the loading indicator.
-        setIsLoading(false);
-      });
-  };
+    try {
+      const promptText = `
+      Genera un itinerario de viaje detallado para Corrientes, Argentina, y adáptalo a las siguientes preferencias. La respuesta debe ser únicamente el JSON.
 
-  // FIX: Removed unused functions `generateAIItinerary` and `handleDownloadPDF`.
+      - Duración: ${formData.days} días.
+      - Presupuesto: ${formData.budget}.
+      - Preferencias de actividades: ${formData.preferences.join(", ")}.
+      - Tipo de viaje: ${formData.travelType} ${
+        formData.peopleCount ? `con ${formData.peopleCount} personas` : ""
+      }.
+      - Transporte: ${formData.transport}.
+      - Alojamiento: ${formData.lodging}.
+      - Información adicional: ${
+        formData.additionalInfo || "No hay información adicional."
+      }.
+
+      El JSON debe tener la siguiente estructura y todos los campos deben estar completos con datos relevantes para el itinerario:
+      {
+        "itinerary": [
+          {
+            "day": 1,
+            "location": "Nombre de la ciudad o zona",
+            "activities": ["Actividad 1", "Actividad 2", "etc"],
+            "restaurants": ["Restaurante 1", "Restaurante 2"],
+            "timeSchedule": ["Mañana: Descripción", "Tarde: Descripción"],
+            "highlights": "Un resumen breve y atractivo del día.",
+            "estimatedCost": "Costo en ARS (ej: $15.000 ARS)"
+          },
+          ...para cada día
+        ],
+        "culinaryRecommendations": ["Plato 1", "Plato 2"],
+        "localEvents": ["Evento 1"],
+        "budgetBreakdown": {
+          "accommodation": "Costo estimado en ARS",
+          "food": "Costo estimado en ARS",
+          "activities": "Costo estimado en ARS",
+          "transport": "Costo estimado en ARS",
+          "total": "Costo total estimado en ARS"
+        },
+        "specialTips": ["Consejo 1", "Consejo 2"],
+        "userPreferences": {
+          "days": "${formData.days}",
+          "budget": "${formData.budget}",
+          "preferences": ${JSON.stringify(formData.preferences)}
+        }
+      }
+      Asegúrate de que la respuesta sea un JSON válido, sin ningún texto antes o después, y sin bloques de código markdown como \`\`\`json.
+    `;
+
+      const response = await fetch("/api/gemini", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ prompt: promptText }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Error en la respuesta de la API de IA.");
+      }
+
+      const responseData = await response.json();
+
+      // CORRECCIÓN: Limpiar la respuesta de la IA
+      const rawText = responseData.candidates[0].content.parts[0].text;
+      const cleanedText = rawText.replace(/```json\s*|```/g, "").trim();
+
+      // Ahora el texto es un JSON válido y puede ser analizado
+      const itineraryData: ItineraryData = JSON.parse(cleanedText);
+
+      await pdfService.generatePDF(itineraryData);
+
+      setFormData(initialFormData);
+      Swal.fire({
+        icon: "success",
+        title: "¡PDF Generado!",
+        text: "Tu itinerario se ha descargado correctamente. 🎉",
+        confirmButtonColor: "#3B82F6",
+      });
+    } catch (error) {
+      console.error("Error en el proceso:", error);
+      Swal.fire({
+        icon: "error",
+        title: "Oops...",
+        text: "Hubo un problema al generar tu itinerario. Por favor, inténtalo de nuevo.",
+        confirmButtonColor: "#EF4444",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <div className="w-full max-w-2xl mx-auto p-4 sm:p-8">
       <ScrollAnimation animation="fadeUp">
         <form onSubmit={handleSubmit} className="space-y-8">
+          {/* ... (El resto del formulario JSX permanece igual) ... */}
           {/* Preferences */}
           <div className="space-y-3 text-center">
             <h3 className="text-xl font-semibold text-gray-800">
@@ -149,10 +194,8 @@ export const PlannerForm: React.FC<PlannerFormProps> = ({
               ))}
             </div>
           </div>
-
           {/* Main Form Fields in a Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Days Input */}
             <div className="space-y-2">
               <label className="flex items-center space-x-2 text-gray-700 font-medium">
                 <Calendar className="text-blue-600" size={20} />
@@ -174,8 +217,6 @@ export const PlannerForm: React.FC<PlannerFormProps> = ({
                 ))}
               </select>
             </div>
-
-            {/* Budget Input */}
             <div className="space-y-2">
               <label className="flex items-center space-x-2 text-gray-700 font-medium">
                 <DollarSign className="text-green-600" size={20} />
@@ -195,8 +236,6 @@ export const PlannerForm: React.FC<PlannerFormProps> = ({
                 <option value="premium">Premium ($1.500.000+)</option>
               </select>
             </div>
-
-            {/* Travel Type */}
             <div className="space-y-2">
               <label className="text-gray-700 font-medium">¿Cómo viajas?</label>
               <select
@@ -238,8 +277,6 @@ export const PlannerForm: React.FC<PlannerFormProps> = ({
                 </div>
               )}
             </div>
-
-            {/* Transport */}
             <div className="space-y-2">
               <label className="text-gray-700 font-medium">
                 ¿En qué viajas?
@@ -262,8 +299,6 @@ export const PlannerForm: React.FC<PlannerFormProps> = ({
                 <option value="otro">Otro</option>
               </select>
             </div>
-
-            {/* Lodging */}
             <div className="space-y-2 md:col-span-2">
               <label className="text-gray-700 font-medium">
                 ¿Dónde te hospedas?
@@ -289,8 +324,6 @@ export const PlannerForm: React.FC<PlannerFormProps> = ({
               </select>
             </div>
           </div>
-
-          {/* Additional Info */}
           <div className="space-y-2">
             <label className="flex items-center space-x-2 text-gray-700 font-medium">
               <Sparkles className="text-purple-600" size={20} />
@@ -309,17 +342,17 @@ export const PlannerForm: React.FC<PlannerFormProps> = ({
               rows={3}
             />
           </div>
-
           {/* Submit Button */}
           <ScrollAnimation animation="scale" delay={0.2}>
             <motion.button
               type="submit"
               disabled={!isFormValid || isLoading}
-              className={`w-full py-4 px-8 rounded-xl font-bold text-lg transition-all duration-200 transform ${
-                isFormValid && !isLoading
-                  ? "bg-gradient-to-r from-blue-600 to-green-600 hover:from-blue-700 hover:to-green-700 text-white hover:scale-105 shadow-lg"
-                  : "bg-gray-300 text-gray-500 cursor-not-allowed"
-              }`}
+              className={`w-full py-4 px-8 rounded-xl font-bold text-lg transition-all duration-200 transform
+${
+  isFormValid && !isLoading
+    ? "bg-gradient-to-r from-blue-600 to-green-600 hover:from-blue-700 hover:to-green-700 text-white hover:scale-105 shadow-lg"
+    : "bg-gray-300 text-gray-500 cursor-not-allowed"
+}`}
               whileHover={isFormValid && !isLoading ? { scale: 1.02 } : {}}
               whileTap={isFormValid && !isLoading ? { scale: 0.98 } : {}}
             >

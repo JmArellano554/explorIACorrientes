@@ -11,6 +11,9 @@ export default defineConfig({
     proxy: {
       "/api/gemini": "http://localhost:3001",
     },
-    allowedHosts: ["07a65ee17908.ngrok-free.app"],
+    allowedHosts: [
+      "07a65ee17908.ngrok-free.app",
+      "09adc072ac5a.ngrok-free.app",
+    ],
   },
 });
